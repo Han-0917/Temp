@@ -1,16 +1,18 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["config:recommended"],
+  "extends": [
+    "config:recommended",
+    ":prHourlyLimitNone",
+    ":prConcurrentLimitNone",
+    "helpers:disableTypesNodeMajor"
+  ],
   "dependencyDashboard": true,
   "schedule": ["every weekend"],
   "packageRules": [
     {
-      "matchDepNames": ["@types/node"],
-      "matchUpdateTypes": ["patch"]
-    },
-    {
       "automerge": true,
-      "matchDepTypes": ["devDependencies"]
+      "matchDepTypes": ["devDependencies"],
+      "matchUpdateTypes": ["minor", "patch"]
     }
   ],
   "lockFileMaintenance": {
@@ -21,5 +23,7 @@
   },
   "vulnerabilityAlerts": {
     "enabled": true
-  }
+  },
+  "minimumReleaseAge": "1 day",
+  "timezone": "Asia/Shanghai"
 }
