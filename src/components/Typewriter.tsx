@@ -57,26 +57,45 @@ export const Typewriter: FC<TypewriterProps> = ({
   maxDeleteTime = 1000,
 }) => {
   const [index, setIndex] = useState(0);
-  const [subIndex, setSubIndex] = useState(0);
+  // Start fully typed so the prerendered HTML contains the first title (SEO / no-JS / LCP),
+  // instead of an empty span. The effect below then animates from there.
+  const [subIndex, setSubIndex] = useState(() => texts[0]?.length ?? 0);
   const [reverse, setReverse] = useState(false);
 
   useEffect(() => {
-    if (subIndex === texts[index].length + 1 && !reverse) {
-      setTimeout(() => {
+    const currentText = texts[index];
+
+    // No titles configured: nothing to animate.
+    if (!currentText) {
+      return (): void => {
+        /* nothing to clean up */
+      };
+    }
+
+    if (subIndex === currentText.length + 1 && !reverse) {
+      // 打字完成，等待 pause 后开始删除
+      const timeout = setTimeout(() => {
         setReverse(true);
       }, pause);
 
-      return;
+      return (): void => {
+        clearTimeout(timeout);
+      };
     }
 
     if (subIndex === 0 && reverse) {
-      setReverse(false);
-      setIndex((prev) => (prev + 1) % texts.length);
+      // 删除完成，立即切换到下一个文本
+      const timeout = setTimeout(() => {
+        setReverse(false);
+        setIndex((prev) => (prev + 1) % texts.length);
+      }, 0);
 
-      return;
+      return (): void => {
+        clearTimeout(timeout);
+      };
     }
 
-    const deleteInterval = Math.min(speed, maxDeleteTime / texts[index].length);
+    const deleteInterval = Math.min(speed, maxDeleteTime / currentText.length);
     const timeout = setTimeout(
       () => {
         setSubIndex((prev) => prev + (reverse ? -1 : 1));
@@ -84,11 +103,10 @@ export const Typewriter: FC<TypewriterProps> = ({
       reverse ? deleteInterval : speed,
     );
 
-    // oxlint-disable-next-line typescript/consistent-return
     return (): void => {
       clearTimeout(timeout);
     };
   }, [subIndex, index, reverse, texts, speed, pause, maxDeleteTime]);
 
-  return <span className="typewriter-cursor">{texts[index].slice(0, subIndex)}</span>;
+  return <span className="typewriter-cursor">{texts[index]?.slice(0, subIndex) ?? ""}</span>;
 };
